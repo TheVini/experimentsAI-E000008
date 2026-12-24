@@ -1,0 +1,16 @@
+[project]
+name = "e008-norm-free"
+version = "0.1.0"
+description = "ExperimentsAI E000008: normalization-free alternatives vs LayerNorm in a small transformer"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch",
+    "torchvision",
+    "numpy",
+    "scipy",
+    "pyyaml",
+    "matplotlib",
+]
+
+[tool.uv]
+package = false

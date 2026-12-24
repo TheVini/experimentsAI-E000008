@@ -1,0 +1,173 @@
+id: E000008-r2
+title: Normalization-free alternatives vs LayerNorm in a small character-level transformer (revised version r2)
+slug: norm-free
+status: concluded
+derived_from: E000008
+techniques:
+- Dynamic Tanh
+- ReZero
+- scaled residual
+- LayerNorm replacement
+references:
+- title: Zhu et al. Transformers without Normalization (DyT, arXiv:2503.10622)
+  url: https://arxiv.org/abs/2503.10622
+  reason: Dynamic Tanh
+- title: Verma. When Does Removing LayerNorm Help? (arXiv:2604.23434)
+  url: https://arxiv.org/abs/2604.23434
+  reason: regime-dependent effect of removing LayerNorm
+- title: Stronger Normalization-Free Transformers, Derf (arXiv:2512.10938)
+  url: https://arxiv.org/abs/2512.10938
+  reason: follow-up normalization-free function
+- title: Bachlechner et al. ReZero (2020)
+  url: ''
+  reason: background knowledge
+- title: Zhang et al. Fixup initialization (2019)
+  url: ''
+  reason: background knowledge
+- title: De and Smith. SkipInit (2020)
+  url: ''
+  reason: background knowledge
+- title: Karpathy. char-rnn, Tiny Shakespeare
+  url: https://github.com/karpathy/char-rnn
+  reason: dataset
+- title: Gated Removal of Normalization in Transformers Enables Stable Training and Efficient Inference (arXiv:2602.10408)
+  url: https://arxiv.org/abs/2602.10408
+  reason: recent normalization-removal work found in the 2026-12-24 search
+fields:
+- language model architecture
+- normalization
+hypothesis:
+  h1: 'Version 1 holds under a stricter protocol: DyT, ReZero and fixed scaled residuals differ from LayerNorm by at least
+    0.02 nats/char in test loss (v1: DyT +0.92 and ReZero +0.11 worse, scaled residual inconclusive), with the arm-specific
+    constants now tuned.'
+  h0: A difference beyond 0.02 nats is rejected only if TOST at alpha 0.05 (margin 0.02 nats) shows equivalence; otherwise
+    inconclusive.
+  preregistered_on: '2026-12-23'
+  preregistered_commit: c3b8265
+authors:
+- family-names: Gomes de Barros
+  given-names: Vinicius
+  orcid: https://orcid.org/0009-0008-5124-9603
+version: 1.0.0
+license:
+  code: MIT
+  text: CC-BY-4.0
+keywords:
+- Dynamic Tanh
+- ReZero
+- scaled residual
+- LayerNorm replacement
+- negative results
+- reproducibility
+revision_of:
+  experiment: E000008
+  reason: DyT alpha and the ReZero constants were fixed, which favors LayerNorm; training was only 1 500 steps (E000016 gives
+    a different picture at 10 000).
+pros:
+- LayerNorm stays at least as good as every normalization-free alternative when each arm tunes its own constants (DyT alpha,
+  ReZero gate, residual scale)
+- Tuning alpha cuts the DyT gap from +0.92 to +0.23 nats/char, so most of the v1 gap came from the untuned alpha
+- Fixed scaled residual without any normalization stays within +0.04 nats/char of LayerNorm (inconclusive), a cheap normalization-free
+  option
+cons:
+- DyT remains clearly worse than LayerNorm (+0.23 nats/char, Holm p = 0.0024) even with a tuned alpha (3.4) and 4 000 steps
+- 'ReZero and scaled residual cannot be called equivalent: both intervals are wider than the 0.02-nat margin (10 seeds, std
+  0.08-0.09 across passages)'
+- 'Normalization-free arms need a wider and less forgiving search (median validation loss of 12 draws: LayerNorm 1.56, scaled
+  residual 1.61, ReZero 1.86, DyT 2.47) and the scaled-residual optimum sits at the edge of the learning-rate range'
+potential_benefits: Shows that a fair comparison of normalization-free transformers needs the arm constants tuned and a longer
+  run; guides which alternatives deserve a larger test
+conclusion: 'With independent tuning draws, three tuning seeds, arm-specific constants tuned, 4 000 steps and a different
+  test passage for every final seed (0.84M-parameter character-level GPT on Tiny Shakespeare, 10 seeds), version 1 is replicated:
+  2 of 3 verdicts agree. LayerNorm is better than Dynamic Tanh (+0.23 nats/char, 95% CI [+0.11, +0.34]), but the gap shrinks
+  from +0.92 to +0.23 once alpha is tuned; fixed scaled residual (+0.04) is inconclusive against the 0.02-nat margin, and
+  the ReZero loss of version 1 does not reproduce (+0.06, inconclusive)'
+abstract: Version 1 found that Dynamic Tanh (alpha 0.5) and ReZero gates were worse than LayerNorm in a 0.84M-parameter character-level
+  GPT trained for 1 500 steps, and a fixed scaled residual was inconclusive. We repeat it with independent tuning draws per
+  arm, three tuning seeds, the arm constants tuned, 4 000 steps and a different test passage for each of 10 final seeds. LayerNorm
+  is still better than DyT (+0.23 nats/char, CI [+0.11, +0.34], Holm p = 0.0024), but the gap falls from +0.92; ReZero (+0.06,
+  CI [-0.02, +0.13]) and the scaled residual (+0.04, CI [-0.04, +0.11]) are inconclusive against the 0.02-nat margin. Two
+  of three verdicts agree with version 1, which is replicated, with the ReZero loss as the exception.
+concluded_on: '2026-12-24'
+findings:
+- id: F-090
+  kind: negative
+  statement: 'With alpha tuned (best init 3.4), independent draws, 3 tuning seeds and 4 000 steps, Dynamic Tanh is still worse
+    than LayerNorm in a 0.84M-parameter character-level GPT: Δ test loss = +0.229 nats/char (95% CI [+0.11, +0.34], d = +1.93,
+    Holm p = 0.0024, 10 seeds, each on its own text passage); the gap is a quarter of the untuned-alpha gap of F-021; replicates
+    its direction.'
+  leads_to: []
+  contradicted_by: []
+  supersedes:
+  - F-021
+- id: F-091
+  kind: 'null'
+  statement: 'Fixed scaled residual without normalization vs LayerNorm under the stricter protocol: Δ = +0.037 nats/char (95%
+    CI [-0.04, +0.11], Holm p = 0.30, TOST ±0.02 p = 0.69): inconclusive; replicates F-023.'
+  leads_to: []
+  contradicted_by: []
+  supersedes:
+  - F-023
+- id: F-092
+  kind: 'null'
+  statement: 'ReZero gated residuals vs LayerNorm with the gate init tuned (best 0.39) and 4 000 steps: Δ = +0.056 nats/char
+    (95% CI [-0.02, +0.13], Holm p = 0.27): inconclusive; the significant loss of F-022 (+0.112) does not reproduce.'
+  leads_to: []
+  contradicted_by: []
+  supersedes:
+  - F-022
+ers:
+  conclusion:
+    date: '2026-12-24'
+    N: 1.0
+    E: 3.5
+    R: 3.0
+    trl: 3
+    A: 2.0
+    C: 4.0
+    justification:
+      N: Dynamic Tanh (Zhu et al., arXiv:2503.10622) and its follow-ups already study normalization-free transformers, including
+        a 2026 sweep of alpha init on small GPT-2-family models (arXiv:2604.23434, 2 seeds) and normalization removal (arXiv:2602.10408);
+        the searches of 2026-12-24 (snippet-level) found no character-level comparison with independent tuning per arm and
+        a new passage per seed, absence not proven. This is also a revision of our own E000008.
+      E: 10 seeds per arm, each on its own text passage, 12 independent trials per arm with 3 tuning seeds at the full 4 000
+        steps, one confirmatory family of 3 with Holm and TOST. The DyT effect is large (d = 1.9) and the verdicts match v1
+        on 2 of 3 comparisons, but the two other intervals are inconclusive, there is one text, one 0.84M-parameter model,
+        one optimizer, and the treatments tune 4 hyperparameters against 3.
+      R: Pinned uv.lock, committed code, plan pushed before the first run (commit c3b8265), data downloaded from a public
+        URL, about 10.4 h of summed run time on one consumer GPU shared with other jobs; not run from a clean clone, not bit-deterministic.
+      T: 'TRL 3: experimental proof of concept.'
+      A: 'Directly usable as a rule of thumb for small character-level models (keep LayerNorm; a scaled residual is the closest
+        option); practical limit: no evidence for larger models, other optimizers or other text.'
+      C: Normalization-free transformers remain an active 2025-2026 line (DyT, Derf, regime-dependent studies), so a small,
+        fully tuned comparison is timely.
+    search_queries:
+    - Dynamic Tanh DyT alpha initialization sensitivity small language model character-level LayerNorm comparison
+    - normalization-free transformer ReZero scaled residual Fixup versus LayerNorm tuned learning rate small GPT replication
+  last_commit:
+    date: '2026-12-24'
+    N: 1.0
+    E: 3.5
+    R: 3.0
+    trl: 3
+    A: 2.0
+    C: 4.0
+    justification:
+      N: Dynamic Tanh (Zhu et al., arXiv:2503.10622) and its follow-ups already study normalization-free transformers, including
+        a 2026 sweep of alpha init on small GPT-2-family models (arXiv:2604.23434, 2 seeds) and normalization removal (arXiv:2602.10408);
+        the searches of 2026-12-24 (snippet-level) found no character-level comparison with independent tuning per arm and
+        a new passage per seed, absence not proven. This is also a revision of our own E000008.
+      E: 10 seeds per arm, each on its own text passage, 12 independent trials per arm with 3 tuning seeds at the full 4 000
+        steps, one confirmatory family of 3 with Holm and TOST. The DyT effect is large (d = 1.9) and the verdicts match v1
+        on 2 of 3 comparisons, but the two other intervals are inconclusive, there is one text, one 0.84M-parameter model,
+        one optimizer, and the treatments tune 4 hyperparameters against 3.
+      R: Pinned uv.lock, committed code, plan pushed before the first run (commit c3b8265), data downloaded from a public
+        URL, about 10.4 h of summed run time on one consumer GPU shared with other jobs; not run from a clean clone, not bit-deterministic.
+      T: 'TRL 3: experimental proof of concept.'
+      A: 'Directly usable as a rule of thumb for small character-level models (keep LayerNorm; a scaled residual is the closest
+        option); practical limit: no evidence for larger models, other optimizers or other text.'
+      C: Normalization-free transformers remain an active 2025-2026 line (DyT, Derf, regime-dependent studies), so a small,
+        fully tuned comparison is timely.
+    search_queries:
+    - Dynamic Tanh DyT alpha initialization sensitivity small language model character-level LayerNorm comparison
+    - normalization-free transformer ReZero scaled residual Fixup versus LayerNorm tuned learning rate small GPT replication

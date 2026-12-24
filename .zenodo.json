@@ -1,0 +1,22 @@
+{
+  "title": "E000008-r2: Normalization-free alternatives vs LayerNorm in a small character-level transformer (revised version r2)",
+  "upload_type": "dataset",
+  "description": "Version 1 found that Dynamic Tanh (alpha 0.5) and ReZero gates were worse than LayerNorm in a 0.84M-parameter character-level GPT trained for 1 500 steps, and a fixed scaled residual was inconclusive. We repeat it with independent tuning draws per arm, three tuning seeds, the arm constants tuned, 4 000 steps and a different test passage for each of 10 final seeds. LayerNorm is still better than DyT (+0.23 nats/char, CI [+0.11, +0.34], Holm p = 0.0024), but the gap falls from +0.92; ReZero (+0.06, CI [-0.02, +0.13]) and the scaled residual (+0.04, CI [-0.04, +0.11]) are inconclusive against the 0.02-nat margin. Two of three verdicts agree with version 1, which is replicated, with the ReZero loss as the exception. Code in this record is released under the MIT License; text and results under CC BY 4.0.",
+  "creators": [
+    {
+      "name": "Gomes de Barros, Vinicius",
+      "orcid": "0009-0008-5124-9603"
+    }
+  ],
+  "keywords": [
+    "Dynamic Tanh",
+    "ReZero",
+    "scaled residual",
+    "LayerNorm replacement",
+    "negative results",
+    "reproducibility"
+  ],
+  "license": "cc-by-4.0",
+  "version": "1.0.0",
+  "publication_date": "2026-12-24"
+}

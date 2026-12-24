@@ -1,0 +1,21 @@
+# E000008-r2. 12 random-search trials per arm with INDEPENDENT draws, each trial trained for the SAME number of steps as the final runs
+# (v1: 750 steps for tuning, 1500 final) with 3 tuning seeds (1000-1002) and scored by the mean validation loss. Every arm tunes lr, wd, beta2;
+# DyT also tunes alpha0, ReZero gate0, scaled_res the residual constant (v1 fixed them); LayerNorm has no arm-specific constant (flagged).
+sampler_seed: 20261223
+n_trials: 12
+steps_final: 4000
+tune_seeds: [1000, 1001, 1002]
+batch_size: 64
+context: 128
+warmup_frac: 0.05
+final_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+space:
+  ln:         {lr: [1.0e-4, 1.0e-2], wd: [1.0e-3, 3.0e-1], beta2: [0.9, 0.999]}
+  dyt:        {lr: [1.0e-4, 1.0e-2], wd: [1.0e-3, 3.0e-1], beta2: [0.9, 0.999], alpha0: [0.1, 4.0]}
+  rezero:     {lr: [1.0e-4, 1.0e-2], wd: [1.0e-3, 3.0e-1], beta2: [0.9, 0.999], gate0: [0.0, 0.5]}
+  scaled_res: {lr: [1.0e-4, 1.0e-2], wd: [1.0e-3, 3.0e-1], beta2: [0.9, 0.999], scale: [0.1, 1.0]}
+arms:
+  ln:         "pre-LayerNorm (baseline)"
+  dyt:        "Dynamic Tanh replaces every LayerNorm (alpha init tuned), incl. the final one"
+  rezero:     "no normalization; residual branches multiplied by learnable scalars with a tuned initial value"
+  scaled_res: "no normalization; residual branches multiplied by a fixed tuned constant"
